@@ -1,0 +1,55 @@
+# Betriebsregeln des Workspaces.
+# Hinweis: Diese Datei wird von keiner Runtime automatisch ausgewertet. Sie ist die
+# maschinenlesbare Referenz, die Orchestrator und Agenten lesen. Prosa: .workspace/rules/
+version: 1
+
+source_of_truth:
+  platform: github
+  repository: Reinhold-Marber/BoardgameHub-public
+  plans_and_tasks: github-issues
+  status: issue-labels          # siehe github-mapping.yaml
+  local_task_tracking: forbidden # inkl. beads/bd
+  temp_dir: .workspace/tmp/      # gitignored, nie verbindlich
+
+approvals:                       # jede Stufe einzeln; keine Stufe impliziert die nächste
+  workspace_local_files: granted-by-bootstrap-order
+  git_remote_add_origin: granted-by-bootstrap-order
+  github_coordination: required  # Issues/Labels/Kommentare; einmalig je Projekt/Auftrag
+  plan: required                 # vor jedem Produktcode
+  documentation: required
+  commit: required               # ausser konkrete Vorabfreigabe fuer benannten Feature-Branch
+  push: required                 # dito
+  pull_request: required
+  merge: never-automatic
+  deployment: never-without-separate-approval
+  ci_workflow_creation: required
+  repo_settings_permissions_secrets_protection: separate-approval
+
+done_rule:
+  default: "Implementierungsaufgabe DONE nach bestandener Pruefung UND freigegebenem Merge in den Default-Branch"
+  alternative_per_order: "geprueft, nicht gemergter PR – muss im Auftrags-Issue ausdruecklich stehen"
+  auto_close_keywords: only-if-matching-done-rule
+
+failure_budget:
+  max_failed_attempts_per_task: 2
+  free_corrections_after_first_failure: 1
+  reset_on_agent_or_model_change: false
+  escalate_immediately_on: [missing-permissions, unclear-requirements, security-risk, missing-infrastructure]
+
+parallelism:
+  runtime: claude-code-subagents  # Agent-Tool, Hintergrundausfuehrung, mehrere Aufrufe pro Nachricht
+  hard_limit: none                # Grenzen: Runtime, Kosten, Konfliktrisiko
+  same_file_writers: 1
+  worktree_isolation: available-after-git-init
+  nested_agent_spawning: forbidden
+
+monitoring:
+  preferred: event-based          # gh event listen (PR) bzw. gh run watch im Hintergrund, mit --timeout
+  polling_interval_seconds: 60    # Minimum fuer GitHub-API-Abfragen
+  max_wait_minutes_per_run: 30    # danach Status + naechster Schritt melden
+  infinite_loops: forbidden
+  ci_retry:
+    allowed: "1x, nur bei belegt transientem Infrastrukturfehler und vorliegender Freigabe"
+    repeated_infra_failure: stop-and-report
+  background_after_session_end: not-available  # nach Sitzungsende keine Ueberwachung
+  on_resume: reread-github-actions-and-repo

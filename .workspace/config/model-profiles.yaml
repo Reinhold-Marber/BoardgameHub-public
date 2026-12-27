@@ -1,0 +1,41 @@
+# Modellprofile. Wird von keiner Runtime automatisch ausgewertet; das tatsaechliche
+# Modell eines Subagenten steht im Frontmatter `model:` der Datei in .claude/agents/.
+# Das Agent-Tool akzeptiert als Modell-Override die Aliase sonnet | opus | haiku | fable.
+
+profiles:
+  chat:                            # normale Kommunikation ohne Auftrag (Standard beim Start)
+    active: haiku                  # .claude/settings.json "model"
+    limits: "keine Subagenten, keine Datei-/GitHub-Aenderungen; Auftraege -> Wechsel per /model sonnet"
+  coordinator:                     # Orchestrator-Modus fuer echte Auftraege
+    active: sonnet                 # Wechsel per /model sonnet
+    escalate_to: opus              # nur bei schwerer Gesamtsteuerung (Nutzerentscheidung)
+  explorer:
+    active: haiku                  # read-only Suche
+    escalate_to: sonnet            # bei unergiebigem/komplexem Bereich
+  coder:
+    active: sonnet
+  planner:
+    active: opus                   # Planqualitaet bestimmt Korrekturschleifen
+    downgrade: sonnet              # nur kleine, eindeutige Auftraege (Orchestrator-Override)
+  reviewer:
+    active: sonnet                 # normale Diffs
+    escalate_to: opus              # groessere/riskante Diffs (Orchestrator-Override)
+    note: "Gleiche Modellfamilie wie coder -> Review ist rollen-, nicht modellunabhaengig."
+  security-reviewer:
+    active: opus                   # nur bei Sicherheitsrisiko eingesetzt
+  documentation:
+    active_simple: haiku
+    active_complex: sonnet
+  complex-analysis:
+    active: opus                   # gezielt fuer Architektur/schwere Diagnose
+  github-delivery:
+    active: haiku                  # deterministische gh-Befehle
+  qa:
+    active: haiku                  # Tests ausfuehren und berichten
+
+routing_rules:
+  - Nur active-Profile verwenden.
+  - Mit Baseline beginnen; nicht bei jedem Schritt wechseln.
+  - Staerkere Modelle gezielt fuer schwierige Analyse.
+  - Modellwechsel setzt das Fehlversuchsbudget nicht zurueck.
+  - Faehigkeiten nicht aus Modellnamen ableiten.

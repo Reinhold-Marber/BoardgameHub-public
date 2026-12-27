@@ -1,0 +1,38 @@
+# Temporäre, nicht verbindliche Workspace-Entwürfe
+.workspace/tmp/
+# Lokale, persönliche Claude-Code-Einstellungen
+.claude/settings.local.json
+# IDE-Einstellungen (IntelliJ)
+.idea/
+
+# Geheimnisse und Zugangsdaten
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+credentials*.json
+secrets.*
+.netrc
+.npmrc
+
+# Lokale Claude-Code-Dateien
+.claude/worktrees/
+CLAUDE.local.md
+
+# Logs und Dumps
+*.log
+*.dump
+
+# Betriebssystem und weitere Editoren
+.DS_Store
+Thumbs.db
+.vscode/
+*.iml
+*.swp

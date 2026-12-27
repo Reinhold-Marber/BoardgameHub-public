@@ -1,0 +1,41 @@
+# GitHub-Abbildung (Option B: Labels als einzige Statusquelle).
+# GitHub Projects wird nicht als Statusquelle verwendet (nicht verifiziert, nicht gewuenscht).
+repository: Reinhold-Marber/BoardgameHub-public
+remote: https://github.com/Reinhold-Marber/BoardgameHub-public.git
+
+# Labelnamen wurden vom Nutzer am 2026-12-27 manuell angelegt und sind verbindlich.
+# Zusaetzlich (vom Nutzer freigegeben): workflow:ready-for-delivery, type:task.
+status_labels:          # genau EIN workflow:* Label je Issue; Exklusivitaet wird NICHT von GitHub erzwungen
+  TODO:               { label: "workflow:backlog" }               # Aufgabe ist vorgemerkt
+  READY:              { label: "workflow:ready" }                 # Voraussetzungen und Freigaben vorhanden
+  RUNNING:            { label: "workflow:in-progress" }           # tatsaechlich in Bearbeitung
+  VERIFYING:          { labels: ["workflow:review", "workflow:testing"] }  # review = Code-/Abnahmepruefung, testing = QA/CI; nie beide gleichzeitig
+  READY_FOR_DELIVERY: { label: "workflow:ready-for-delivery" }    # geprueft, wartet auf Doku/Commit/Push/Merge-Freigabe
+  DONE:               { label: "workflow:done" }                  # vereinbarter Abschlusszustand belegt
+  BLOCKED:            { label: "workflow:blocked" }               # ohne Klaerung/Freigabe nicht fortsetzbar
+  CANCELLED:          { label: "workflow:archived" }              # bewusst beendet, nicht erfolgreich abgeschlossen
+
+type_labels:
+  - { label: "type:order",   description: "Uebergeordneter Auftrag mit Plan (inkl. Organisatorisches)" }
+  - { label: "type:feature", description: "Aufgabe, die neue Produktfunktionalitaet umsetzt" }
+  - { label: "type:task",    description: "Einrichtungs-/Technik-Aufgabe ohne neue Produktfunktion" }
+
+transitions:            # erlaubte Uebergaenge; Ausloeser = belegtes Ereignis
+  TODO:               [READY, BLOCKED, CANCELLED]       # READY: Freigabe + Abhaengigkeiten erfuellt
+  READY:              [RUNNING, BLOCKED, CANCELLED]     # RUNNING: Agent tatsaechlich gestartet
+  RUNNING:            [VERIFYING, BLOCKED, CANCELLED]   # VERIFYING: Diff/Stand vorhanden
+  VERIFYING:          [READY_FOR_DELIVERY, RUNNING, BLOCKED]  # RUNNING = Korrektur (zaehlt ggf. zum Budget)
+  READY_FOR_DELIVERY: [DONE, RUNNING, BLOCKED]          # DONE nur gemaess done_rule
+  BLOCKED:            [READY, TODO, CANCELLED]          # nur nach Entscheidung Orchestrator/Nutzer
+  DONE:               []
+  CANCELLED:          []
+
+issue_state_vs_status:
+  close_on: [DONE, CANCELLED]   # DONE -> closed (completed), CANCELLED -> closed (not planned)
+  note: "Issue offen/geschlossen, PR-Zustand, Checks, Run-Status, Merge, Deployment werden getrennt berichtet."
+
+structure:
+  order_issue: "Ein Issue type:order je Auftrag; Plan steht im Body (aktueller Stand), Aenderungen als Kommentar mit Begruendung."
+  task_issue: "type:feature oder type:task; als native Sub-Issue (gh issue create --parent <order>); Body beginnt zusaetzlich mit Teil von #<order>."
+  dependencies: "Native Abhaengigkeiten (GraphQL addBlockedBy, verifiziert 2026-12-27) + Textzeile Blockiert durch #n zur Lesbarkeit."
+  assignees: "Nur echte GitHub-Konten. Agentenrolle steht im Issue-Feld 'Agentenrolle', nicht als Assignee."
